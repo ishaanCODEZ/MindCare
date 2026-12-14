@@ -41,6 +41,10 @@ class Settings(BaseSettings):
         default_factory=lambda: ["http://localhost:5173"],
         description="Allowed CORS origins for browser clients.",
     )
+    trusted_hosts: Annotated[list[str], NoDecode] = Field(
+        default_factory=lambda: ["*"],
+        description="Allowed Host headers enforced by TrustedHostMiddleware.",
+    )
     frontend_url: str = Field(
         default="http://localhost:5173",
         description="Public frontend URL used when constructing password reset links.",
@@ -99,13 +103,17 @@ class Settings(BaseSettings):
         cleaned = value.strip()
         if not cleaned:
             raise ValueError("DATABASE_URL must not be empty.")
-        if not cleaned.startswith(("postgresql+psycopg://", "postgresql://")):
+        if cleaned.startswith("postgres://"):
+            cleaned = f"postgresql+psycopg://{cleaned[len('postgres://'):]}"
+        elif cleaned.startswith("postgresql://"):
+            cleaned = f"postgresql+psycopg://{cleaned[len('postgresql://'):]}"
+        if not cleaned.startswith("postgresql+psycopg://"):
             raise ValueError(
                 "DATABASE_URL must be a PostgreSQL URL (prefer 'postgresql+psycopg://...')."
             )
         return cleaned
 
-    @field_validator("cors_origins", mode="before")
+    @field_validator("cors_origins", "trusted_hosts", mode="before")
     @classmethod
     def parse_cors_origins(cls, value: Any) -> list[str]:
         if value is None or value == "":

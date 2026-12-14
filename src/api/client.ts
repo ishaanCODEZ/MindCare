@@ -196,8 +196,10 @@ export class ApiRequestError extends Error {
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') || ''
 const UNSAFE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
+let inMemoryCsrfToken: string | null = null
 
-function getCsrfCookie(): string | null {
+function getCsrfToken(): string | null {
+  if (inMemoryCsrfToken) return inMemoryCsrfToken
   if (typeof document === 'undefined') return null
   const match = document.cookie.match(/(?:^|;\s*)mindcare_csrf=([^;]+)/)
   return match ? decodeURIComponent(match[1]) : null
@@ -229,7 +231,7 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
     headers.set('Content-Type', 'application/json')
   }
   if (UNSAFE_METHODS.has(method)) {
-    const csrf = getCsrfCookie()
+    const csrf = getCsrfToken()
     if (csrf) {
       headers.set('X-CSRF-Token', csrf)
     }
@@ -248,6 +250,11 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
       'Unable to reach the MindCare server. Please check that the backend API is running.',
       0
     )
+  }
+
+  const headerCsrf = response.headers.get('X-CSRF-Token')
+  if (headerCsrf) {
+    inMemoryCsrfToken = headerCsrf
   }
 
   if (response.status === 204) {
@@ -280,8 +287,13 @@ export const registerAccount = (payload: RegisterPayload) =>
   apiRequest<AuthUser>('/api/auth/register', { method: 'POST', body: JSON.stringify(payload) })
 export const loginAccount = (payload: LoginPayload) =>
   apiRequest<AuthUser>('/api/auth/login', { method: 'POST', body: JSON.stringify(payload) })
-export const logoutAccount = () =>
-  apiRequest<AuthMessageResponse>('/api/auth/logout', { method: 'POST' })
+export const logoutAccount = async () => {
+  try {
+    return await apiRequest<AuthMessageResponse>('/api/auth/logout', { method: 'POST' })
+  } finally {
+    inMemoryCsrfToken = null
+  }
+}
 export const requestPasswordReset = (email: string) =>
   apiRequest<AuthMessageResponse>('/api/auth/forgot-password', {
     method: 'POST',

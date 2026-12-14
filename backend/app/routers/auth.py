@@ -36,8 +36,9 @@ def _client_ip(request: Request) -> str:
 
 
 def set_auth_cookies(response: Response, raw_token: str, settings: Settings) -> None:
-    """Attach HTTP-only session cookie and readable double-submit CSRF cookie."""
+    """Attach HTTP-only session cookie and CSRF token (cookie + exposed header)."""
     max_age = settings.session_ttl_hours * 3600
+    csrf_token = generate_opaque_token(24)
     response.set_cookie(
         key=settings.session_cookie_name,
         value=raw_token,
@@ -49,13 +50,14 @@ def set_auth_cookies(response: Response, raw_token: str, settings: Settings) -> 
     )
     response.set_cookie(
         key=settings.csrf_cookie_name,
-        value=generate_opaque_token(24),
+        value=csrf_token,
         max_age=max_age,
         httponly=False,
         secure=settings.cookie_secure,
         samesite=settings.cookie_samesite,
         path="/",
     )
+    response.headers["X-CSRF-Token"] = csrf_token
 
 
 def clear_auth_cookies(response: Response, settings: Settings) -> None:
@@ -163,17 +165,20 @@ def read_me(
     current_user: User = Depends(get_current_user),
     settings: Settings = Depends(get_settings),
 ) -> UserPublic:
-    """Return the authenticated user's profile and refresh CSRF cookie if missing."""
-    if not request.cookies.get(settings.csrf_cookie_name):
+    """Return the authenticated user's profile and echo/refresh CSRF token for cross-origin SPAs."""
+    csrf_token = request.cookies.get(settings.csrf_cookie_name)
+    if not csrf_token:
+        csrf_token = generate_opaque_token(24)
         response.set_cookie(
             key=settings.csrf_cookie_name,
-            value=generate_opaque_token(24),
+            value=csrf_token,
             max_age=settings.session_ttl_hours * 3600,
             httponly=False,
             secure=settings.cookie_secure,
             samesite=settings.cookie_samesite,
             path="/",
         )
+    response.headers["X-CSRF-Token"] = csrf_token
     return UserPublic.model_validate(current_user)
 
 

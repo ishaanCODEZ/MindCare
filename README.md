@@ -81,3 +81,48 @@ Open `http://localhost:5173/`. Vite automatically proxies `/api/*` requests to `
 - **AI Companion:** `GET /api/companion/status`, `GET/POST /api/companion/conversations`, `GET/DELETE /api/companion/conversations/{id}`, `POST /api/companion/conversations/{id}/messages`
 - **Recovery & Support:** `GET/POST /api/recovery/sessions`, `GET /api/support/resources`
 - **Inner Space:** `GET/PATCH /api/inner-space`, `POST/DELETE /api/inner-space/reflections`
+
+---
+
+## 4. Production Deployment (Neon + Render + Vercel)
+
+### Live Service URLs (Replace Placeholders After Deploying)
+- **Live Frontend URL (Vercel):** `https://<your-vercel-app>.vercel.app`
+- **Backend API URL (Render):** `https://<your-render-service>.onrender.com`
+- **API Documentation URL (Swagger):** `https://<your-render-service>.onrender.com/docs`
+
+### Step A — Neon PostgreSQL
+1. Create a Neon project and database (e.g., `mindcare_db`).
+2. Copy the pooled or direct PostgreSQL connection string (`postgresql://...?sslmode=require`). MindCare automatically normalizes `postgresql://` / `postgres://` to `postgresql+psycopg://` for `psycopg` 3.
+3. Run Alembic migrations against your Neon database from `MindCare-2/backend` (or Render Shell):
+   ```powershell
+   $env:DATABASE_URL="postgresql+psycopg://<user>:<password>@<neon-host>/<db>?sslmode=require"
+   .\.venv\Scripts\python.exe -m alembic upgrade head
+   ```
+
+### Step B — Backend on Render (`render.yaml`)
+- **Root Directory:** `backend`
+- **Build Command:** `pip install --upgrade pip && pip install -r requirements.txt`
+- **Start Command:** `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+- **Health Check Path:** `/api/health`
+- **Required Render Environment Variables:**
+  - `APP_ENV=production`
+  - `DEBUG=false`
+  - `DATABASE_URL` *(Neon connection string with `?sslmode=require`)*
+  - `FRONTEND_URL=https://<your-vercel-app>.vercel.app`
+  - `CORS_ORIGINS=["https://<your-vercel-app>.vercel.app"]`
+  - `TRUSTED_HOSTS=["<your-render-service>.onrender.com"]`
+  - `COOKIE_SECURE=true`
+  - `COOKIE_SAMESITE=none` *(required for cross-origin HTTPS cookies between Vercel and Render)*
+  - `CSRF_ENABLED=true`
+- **Optional Render Environment Variables:**
+  - `AI_PROVIDER`, `AI_API_KEY`, `AI_MODEL`, `AI_BASE_URL` — Leave `AI_API_KEY` empty to run Companion in transparent **Local reflection mode** (rule-based prompts, never advertised as live AI).
+  - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, `SMTP_USE_TLS` — Password-reset email delivery is unavailable until SMTP is configured.
+
+### Step C — Frontend on Vercel (`vercel.json`)
+- **Root Directory:** `.`
+- **Framework Preset:** `Vite`
+- **Build Command:** `npm run build`
+- **Output Directory:** `dist`
+- **Required Vercel Environment Variable:**
+  - `VITE_API_BASE_URL=https://<your-render-service>.onrender.com`

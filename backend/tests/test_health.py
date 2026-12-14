@@ -119,9 +119,35 @@ def test_settings_validation() -> None:
         _env_file=None,
         api_prefix="api/",
         cors_origins="http://localhost:5173, http://127.0.0.1:5173",
+        trusted_hosts="mindcare-api.onrender.com,localhost",
     )
     assert cfg.api_prefix == "/api"
     assert cfg.cors_origins == ["http://localhost:5173", "http://127.0.0.1:5173"]
+    assert cfg.trusted_hosts == ["mindcare-api.onrender.com", "localhost"]
+
+    neon_cfg = Settings(
+        _env_file=None,
+        database_url="postgresql://user:pass@ep-cool-host.neon.tech/neondb?sslmode=require",
+    )
+    assert neon_cfg.database_url.startswith("postgresql+psycopg://")
+    assert "sslmode=require" in neon_cfg.database_url
+
+    legacy_cfg = Settings(
+        _env_file=None,
+        database_url="postgres://user:pass@ep-cool-host.neon.tech/neondb?sslmode=require",
+    )
+    assert legacy_cfg.database_url.startswith("postgresql+psycopg://")
 
     with pytest.raises(ValueError, match="PostgreSQL URL"):
         Settings(_env_file=None, database_url="sqlite:///./invalid.db")
+
+
+def test_trusted_host_middleware_blocks_unlisted_host() -> None:
+    app = create_app(Settings(_env_file=None, trusted_hosts=["api.mindcare.example"]))
+    client = TestClient(app)
+
+    blocked = client.get("/", headers={"Host": "evil.example.com"})
+    assert blocked.status_code == 400
+
+    allowed = client.get("/", headers={"Host": "api.mindcare.example"})
+    assert allowed.status_code == 200

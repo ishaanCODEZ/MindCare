@@ -30,6 +30,7 @@ def build_engine(database_url: str | None = None) -> Engine:
     return create_engine(
         database_url or settings.database_url,
         pool_pre_ping=True,
+        pool_recycle=300,
         pool_size=settings.db_pool_size,
         max_overflow=settings.db_max_overflow,
         echo=settings.db_echo,
