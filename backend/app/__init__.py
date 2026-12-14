@@ -1,0 +1,1 @@
+"""MindCare FastAPI backend package."""
