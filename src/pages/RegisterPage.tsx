@@ -1,7 +1,6 @@
 import { FormEvent, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { AlertTriangle, ArrowRight, Eye, EyeOff, Loader2, ShieldCheck } from 'lucide-react'
-import { ApiRequestError } from '../api/auth'
 import { AuthLayout } from '../components/AuthLayout'
 import { useAuth } from '../context/AuthContext'
 
@@ -40,55 +39,20 @@ export function RegisterPage({ onOpenSettings }: RegisterPageProps) {
 
   const todayIso = useMemo(() => new Date().toISOString().slice(0, 10), [])
   const age = useMemo(() => getAgeFromDob(dateOfBirth), [dateOfBirth])
-  const isUnder13 = age !== null && age < 13
-  const isMinor = age !== null && age >= 13 && age < 18
+  // Public showcase mode does not collect or enforce age/guardian account checks.
+  const isUnder13 = false
+  const isMinor = false
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     setError('')
 
-    if (!displayName.trim()) {
-      setError('Please share what we should call you.')
-      return
-    }
-    if (!email.trim()) {
-      setError('Please enter a valid email address.')
-      return
-    }
-    if (!dateOfBirth || age === null || age < 0 || age > 120) {
-      setError('Please enter a valid date of birth.')
-      return
-    }
-    if (isUnder13) {
-      setError(
-        'MindCare accounts require users to be at least 13 years old. Please reach out to a trusted adult or support service if you need care.'
-      )
-      return
-    }
-    if (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) {
-      setError('Password must be at least 8 characters and include both a letter and a number.')
+    if (!displayName.trim() || !email.trim() || !password) {
+      setError('Please enter a name, username/email, and password.')
       return
     }
     if (password !== confirmPassword) {
       setError('Passwords do not match.')
-      return
-    }
-    if (isMinor) {
-      if (!guardianEmail.trim()) {
-        setError('A parent or legal guardian email is required for users under 18.')
-        return
-      }
-      if (guardianEmail.trim().toLowerCase() === email.trim().toLowerCase()) {
-        setError('Guardian email must be different from your own account email.')
-        return
-      }
-      if (!guardianConsent) {
-        setError('Please confirm parent or legal guardian consent before continuing.')
-        return
-      }
-    }
-    if (!termsAccepted) {
-      setError('Please acknowledge MindCare’s privacy and non-clinical care notice.')
       return
     }
 
@@ -105,11 +69,7 @@ export function RegisterPage({ onOpenSettings }: RegisterPageProps) {
       })
       navigate('/dashboard', { replace: true })
     } catch (err) {
-      if (err instanceof ApiRequestError) {
-        setError(err.message)
-      } else {
-        setError('Unable to create your account right now. Please try again.')
-      }
+      setError(err instanceof Error ? err.message : 'Unable to create your demo account.')
     } finally {
       setSubmitting(false)
     }
@@ -128,7 +88,7 @@ export function RegisterPage({ onOpenSettings }: RegisterPageProps) {
       <div className="auth-card-head">
         <span className="eyebrow">CREATE ACCOUNT</span>
         <h2>Create your space</h2>
-        <p>Age verification and safeguarding consent help keep student spaces responsible.</p>
+        <p>Create a demo space instantly. No email verification or external account required.</p>
       </div>
 
       {error && (
@@ -155,7 +115,7 @@ export function RegisterPage({ onOpenSettings }: RegisterPageProps) {
           </div>
 
           <div className="auth-field">
-            <label htmlFor="reg-dob">Date of birth</label>
+            <label htmlFor="reg-dob">Date of birth (optional)</label>
             <input
               id="reg-dob"
               type="date"
@@ -163,20 +123,19 @@ export function RegisterPage({ onOpenSettings }: RegisterPageProps) {
               value={dateOfBirth}
               onChange={e => setDateOfBirth(e.target.value)}
               disabled={submitting}
-              required
             />
           </div>
         </div>
 
         <div className="auth-field">
-          <label htmlFor="reg-email">Email address</label>
+          <label htmlFor="reg-email">Username or email</label>
           <input
             id="reg-email"
-            type="email"
-            autoComplete="email"
+            type="text"
+            autoComplete="username"
             value={email}
             onChange={e => setEmail(e.target.value)}
-            placeholder="you@university.edu"
+            placeholder="Choose any username"
             disabled={submitting}
             required
           />

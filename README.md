@@ -1,128 +1,140 @@
-# MindCare — Full-Stack Student Emotional Wellbeing Platform
+<div align="center">
 
-MindCare is a full-stack emotional reflection and wellbeing application built with **React + TypeScript + Vite** on the frontend and **FastAPI + PostgreSQL 19 + SQLAlchemy 2.x + Alembic + Argon2id** on the backend.
+<img width="100%" src="https://capsule-render.vercel.app/api?type=waving&height=230&color=0:17110e,55:3a2117,100:d96532&text=mindcare&fontColor=f8eee6&fontSize=58&fontAlignY=38&desc=FEEL%20UNDERSTOOD%20%E2%80%A2%20STUDENT%20EMOTIONAL%20WELLBEING%20PLATFORM&descSize=13&descColor=f2e9df&descAlignY=60&animation=fadeIn" alt="MindCare Banner" />
 
-> **Honest Scope & Clinical Boundaries:** MindCare is a reflective self-care and emotional awareness platform—not a licensed therapist, medical doctor, diagnostic tool, or emergency crisis service. Inner Space presents contemplative/yogic traditions alongside a transparent Science Lens and explicitly distinguishes spiritual concepts from clinical anatomy.
+<p>
+  <strong>A calm, browser-based emotional wellbeing demo built with React, TypeScript, and Vite.</strong>
+</p>
 
----
+<p>
+  <img src="https://img.shields.io/badge/STATUS-PUBLIC_DEMO_(V1.0)-d96532?style=for-the-badge&labelColor=17110e" alt="Status: v1.0" />
+  <img src="https://img.shields.io/badge/FRONTEND-REACT_18_%2B_TYPESCRIPT-f2e9df?style=for-the-badge&labelColor=211914" alt="React + TypeScript" />
+  <img src="https://img.shields.io/badge/BACKEND-FASTAPI_%2B_PYTHON_3.12-d96532?style=for-the-badge&labelColor=17110e" alt="FastAPI" />
+  <img src="https://img.shields.io/badge/MODE-PUBLIC_DEMO-d96532?style=for-the-badge&labelColor=17110e" alt="Public demo mode" />
+</p>
 
-## Architecture & Key Features
-- **Authentication & Privacy:** Standalone `/login`, `/register`, `/forgot-password`, and `/onboarding` routes backed by Argon2id password hashing, PostgreSQL `user_sessions` via HTTP-only cookies, double-submit CSRF protection (`X-CSRF-Token`), sliding-window rate limiting, under-13 registration blocking, under-18 guardian consent validation, profile/password management, JSON data export, and permanent account deletion.
-- **Five-Theme System:** **Ember**, **Lavender Dusk**, **Midnight Blue**, **Rose Therapy**, and **Soft Paper** (plus **Match system appearance**), persisted to user profile and cached locally for zero-flash hydration.
-- **Emotion Studio:** Database-backed check-ins (8 moods, 1–5 intensity, optional reflection, create/edit/delete, per-user ownership).
-- **Private Journal:** Create, edit, delete, search, mood-filter, and JSON export, isolated per authenticated user and never logged.
-- **AI Companion:** Server-side AI proxy (`OpenAI`, `Gemini`, or OpenAI-compatible) with persistent threads, conversation deletion, rate limiting, crisis escalation (`112`), and honest setup state when `AI_API_KEY` is absent.
-- **Emotional Echo:** Real analytics derived strictly from the authenticated user's stored check-ins (7d/30d intensity rhythms, mood distribution, non-diagnostic recurring note words when `>= 3` notes exist, consent toggle).
-- **Inner Space — Seven Inner Worlds:** Cosmic deep-midnight contemplative experience featuring an interactive silhouette with 7 luminous points, historical context, **Science Lens**, Yoga Studio, Pranayama, Meditation Sanctuary, Wisdom Library, Gratitude & Purpose, Science Behind Stillness, optional 7-minute daily practice (no guilt/streaks), user-controlled Web Audio soundscapes (never autoplays), and **My Inner Atlas**.
-- **Recovery Room & Human Support:** Interactive breathing timers, 5-4-3-2-1 grounding, guided body unclench with session logging, and honest human support pathways without fabricated counsellor schedules.
+<p>
+  <img src="https://img.shields.io/badge/TypeScript-Strict_Mode-f2e9df?style=flat-square&labelColor=211914" alt="TypeScript Strict" />
+  <img src="https://img.shields.io/badge/Auth-Browser_Demo-f2e9df?style=flat-square&labelColor=211914" alt="Browser demo authentication" />
+</p>
 
----
+<br/>
 
-## Prerequisites
-- **Node.js** 20+ (tested on `v24.11.0`)
-- **Python** 3.12.5
-- **PostgreSQL 19** running locally with database `mindcare_db`
+| Surface | URL | Status |
+|---|---|---|
+| **Live Demo (Vercel)** | https://mind-care-psi.vercel.app | *Redeploy latest `main` branch to publish demo-login update* |
 
----
-
-## 1. Database & Backend Setup
-1. Ensure PostgreSQL is running and create the database if needed:
-   ```sql
-   CREATE DATABASE mindcare_db;
-   ```
-2. Configure `MindCare-2/backend/.env` from `backend/.env.example`:
-   ```env
-   DATABASE_URL=postgresql+psycopg://postgres:<YOUR_PASSWORD>@localhost:5432/mindcare_db
-   ```
-   Optional: configure `AI_PROVIDER` + `AI_API_KEY` for live AI Companion replies, and `SMTP_*` variables for live password-reset email delivery.
-3. Activate the backend virtual environment, apply Alembic migrations, and run the API:
-   ```powershell
-   cd MindCare-2/backend
-   .\.venv\Scripts\python.exe -m alembic upgrade head
-   .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
-   ```
-   API docs are available at `http://127.0.0.1:8000/docs` and health check at `http://127.0.0.1:8000/api/health`.
+</div>
 
 ---
 
-## 2. Frontend Setup
-From `MindCare-2/`:
+## Overview
+
+**MindCare** is a public, frontend-only demonstration of a student emotional wellbeing experience, designed around an editorial espresso, burnt-orange, and warm-ivory visual identity.
+
+### Public demo access
+- Open the live demo and choose **Sign in** or **Create your space**.
+- Enter any non-empty username and password.
+- No email verification, PostgreSQL, Render backend, SMTP, or paid AI key is required to enter the demo.
+- Demo session and sample activity are stored in the current browser using `localStorage`.
+- Journal entries, mood check-ins, and demo reflections remain in that browser and are not synced across devices.
+
+> **Demo privacy notice:** This is a portfolio/college-project demonstration, not a secure account service. Do not enter real passwords or sensitive personal/medical information. Browser storage is not a secure private vault. MindCare is not therapy, diagnosis, or an emergency service.
+
+> **Honest Scope & Wellbeing Boundaries:** MindCare is a personal reflection and emotional awareness platform—**not** a licensed therapist, medical doctor, diagnostic tool, or emergency crisis service. When explicit crisis or self-harm language is detected, MindCare immediately surfaces human emergency support guidance (`112` in India and local emergency services).
+
+---
+
+## Key Features
+
+### 1. Simple Demo Access
+- Standalone `/login` and `/register` pages preserve the MindCare visual design.
+- Any non-empty username and password opens a local demo session.
+- Session state is stored in this browser; no password is stored.
+- Password reset and email delivery are not part of public demo mode.
+
+### 2. Five-Theme Editorial System
+Switchable live without reload and persisted locally:
+- **Ember** *(Signature espresso, burnt orange & warm ivory)*
+- **Lavender Dusk** *(Violet, lavender & charcoal)*
+- **Midnight Blue** *(Navy, muted blue & cool grey)*
+- **Rose Therapy** *(Dusty rose, blush & cocoa)*
+- **Soft Paper** *(Warm cream, terracotta & dark brown)*
+- Plus **Match system appearance** (`prefers-color-scheme`).
+
+### 3. Core Wellbeing Modules (Browser Demo Storage)
+- **Emotion Studio:** Log 8 canonical moods, intensity (`1–5`), optional reflections, inline edit/delete, and personal history.
+- **Private Journal:** Create, edit, delete, search (`?q=`), mood-filter, and export reflections as JSON. Private by default and never written to server logs.
+- **Emotional Echo:** Descriptive 7-day and 30-day intensity charts, mood distribution, and recurring note words (only surfaced with `>= 3` notes, never framed as diagnoses or proven causes).
+- **AI Companion:** Works out of the box in **Local reflection mode** (transparent rule-based prompts requiring zero API credits) or connects to server-side `OpenAI` / `Gemini` / OpenAI-compatible providers when `AI_API_KEY` is set—with persistent conversation threads and crisis escalation.
+- **Inner Space — Seven Inner Worlds:** Cosmic deep-midnight contemplative experience featuring an interactive silhouette with 7 luminous points, historical/yogic context, a transparent **Science Lens** (explicitly clarifying chakras are traditional concepts rather than anatomical structures), Yoga Studio, Pranayama, Meditation Sanctuary, Wisdom Library, Gratitude & Purpose, an optional 7-minute daily practice (no guilt or streaks), non-autoplay Web Audio soundscapes, and **My Inner Atlas**.
+- **Recovery Room & Human Support:** Selectable breathing timers (`4–6`, `4–4–4`, `4–7–8`), interactive `5-4-3-2-1` sensory grounding, guided body unclench with session logging, and honest support resources without fabricated counsellor schedules.
+
+---
+
+## Technology Stack
+
+| Layer | Technologies |
+|---|---|
+| **Frontend** | React 18, TypeScript (Strict), Vite 6, React Router, Tailwind CSS 3, Framer Motion, Recharts, Lucide Icons |
+| **Demo data** | Browser `localStorage` with local mock API responses |
+| **Testing** | Vitest + React Testing Library |
+
+---
+
+## System Architecture
+
+```mermaid
+flowchart LR
+    U["Browser (React + Vite on Vercel)"] --> DEMO["Local demo session + localStorage data"]
+    DEMO --> LOCAL["Rule-based local reflection demo"]
+```
+
+---
+
+## Screenshots
+
+> *Visual screenshots can be added after the public demo deployment is refreshed.*
+
+| View | Preview Status |
+|---|---|
+| Landing & 5-Theme Switcher | *Pending live capture* |
+| Emotion Studio & Emotional Echo | *Pending live capture* |
+| Inner Space — Seven Inner Worlds | *Pending live capture* |
+
+---
+
+## Local Development Setup
+
+### Prerequisites
+- **Node.js** 20+
+
 ```powershell
 npm install
 npm run dev
 ```
-Open `http://localhost:5173/`. Vite automatically proxies `/api/*` requests to `http://127.0.0.1:8000`.
+
+Open `http://localhost:5173/`. The public demo does not require the backend or a database.
 
 ---
 
-## 3. Running Tests & Production Build
-- **Backend tests (`pytest`):**
-  ```powershell
-  cd MindCare-2/backend
-  .\.venv\Scripts\python.exe -m pytest -v
-  ```
-- **Frontend tests, strict TypeScript & build:**
-  ```powershell
-  cd MindCare-2
-  npx tsc --noEmit
-  npm test
-  npm run build
-  ```
+## Testing
+
+The TypeScript project check passed in the preparation environment. A full Vite production build could not be completed here because the uploaded Windows `node_modules` archive does not include the Linux Rollup optional binary. Vercel will install dependencies for its own build. Verify the deployment status in Vercel after importing the updated repository.
 
 ---
 
-## API Overview
-- **Health:** `GET /api/health`
-- **Auth:** `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`, `POST /api/auth/forgot-password`, `POST /api/auth/reset-password`
-- **Users & Privacy:** `GET/PATCH /api/users/me`, `POST /api/users/me/onboarding`, `POST /api/users/me/change-password`, `GET /api/users/me/export`, `DELETE /api/users/me`
-- **Emotion Studio:** `GET/POST /api/checkins`, `PATCH/DELETE /api/checkins/{id}`
-- **Journal:** `GET/POST /api/journal`, `GET /api/journal/export`, `PATCH/DELETE /api/journal/{id}`
-- **Emotional Echo:** `GET /api/insights?range=7d|30d`
-- **AI Companion:** `GET /api/companion/status`, `GET/POST /api/companion/conversations`, `GET/DELETE /api/companion/conversations/{id}`, `POST /api/companion/conversations/{id}/messages`
-- **Recovery & Support:** `GET/POST /api/recovery/sessions`, `GET /api/support/resources`
-- **Inner Space:** `GET/PATCH /api/inner-space`, `POST/DELETE /api/inner-space/reflections`
+## Deploy the public demo on Vercel
 
----
+1. Push the updated project to the GitHub `main` branch.
+2. In Vercel, import `ishaanCODEZ/MindCare`.
+3. Keep **Root Directory** as the repository root.
+4. Framework preset: **Vite**.
+5. Build command: `npm run build`.
+6. Output directory: `dist`.
+7. No environment variables are required for the public demo.
+8. Deploy. After the deployment succeeds, use the Vercel production URL above.
 
-## 4. Production Deployment (Neon + Render + Vercel)
+Vercel is configured with `vercel.json` to route direct page visits (such as `/login` and `/register`) back to the React application.
 
-### Live Service URLs (Replace Placeholders After Deploying)
-- **Live Frontend URL (Vercel):** `https://<your-vercel-app>.vercel.app`
-- **Backend API URL (Render):** `https://<your-render-service>.onrender.com`
-- **API Documentation URL (Swagger):** `https://<your-render-service>.onrender.com/docs`
-
-### Step A — Neon PostgreSQL
-1. Create a Neon project and database (e.g., `mindcare_db`).
-2. Copy the pooled or direct PostgreSQL connection string (`postgresql://...?sslmode=require`). MindCare automatically normalizes `postgresql://` / `postgres://` to `postgresql+psycopg://` for `psycopg` 3.
-3. Run Alembic migrations against your Neon database from `MindCare-2/backend` (or Render Shell):
-   ```powershell
-   $env:DATABASE_URL="postgresql+psycopg://<user>:<password>@<neon-host>/<db>?sslmode=require"
-   .\.venv\Scripts\python.exe -m alembic upgrade head
-   ```
-
-### Step B — Backend on Render (`render.yaml`)
-- **Root Directory:** `backend`
-- **Build Command:** `pip install --upgrade pip && pip install -r requirements.txt`
-- **Start Command:** `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
-- **Health Check Path:** `/api/health`
-- **Required Render Environment Variables:**
-  - `APP_ENV=production`
-  - `DEBUG=false`
-  - `DATABASE_URL` *(Neon connection string with `?sslmode=require`)*
-  - `FRONTEND_URL=https://<your-vercel-app>.vercel.app`
-  - `CORS_ORIGINS=["https://<your-vercel-app>.vercel.app"]`
-  - `TRUSTED_HOSTS=["<your-render-service>.onrender.com"]`
-  - `COOKIE_SECURE=true`
-  - `COOKIE_SAMESITE=none` *(required for cross-origin HTTPS cookies between Vercel and Render)*
-  - `CSRF_ENABLED=true`
-- **Optional Render Environment Variables:**
-  - `AI_PROVIDER`, `AI_API_KEY`, `AI_MODEL`, `AI_BASE_URL` — Leave `AI_API_KEY` empty to run Companion in transparent **Local reflection mode** (rule-based prompts, never advertised as live AI).
-  - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, `SMTP_USE_TLS` — Password-reset email delivery is unavailable until SMTP is configured.
-
-### Step C — Frontend on Vercel (`vercel.json`)
-- **Root Directory:** `.`
-- **Framework Preset:** `Vite`
-- **Build Command:** `npm run build`
-- **Output Directory:** `dist`
-- **Required Vercel Environment Variable:**
-  - `VITE_API_BASE_URL=https://<your-render-service>.onrender.com`
+The legacy FastAPI backend folder is retained in the repository for reference, but the public demo frontend does not require it.

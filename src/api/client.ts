@@ -194,6 +194,146 @@ export class ApiRequestError extends Error {
   }
 }
 
+
+// Public demo mode: the showcase works entirely in this browser and does not require
+// Render, PostgreSQL, SMTP, or paid AI services. Do not use this mode for sensitive data.
+const DEMO_MODE = true
+const DEMO_DATA_KEY = 'mindcare_demo_data_v1'
+
+type DemoStore = Record<string, any>
+function readDemoStore(): DemoStore {
+  try { return JSON.parse(localStorage.getItem(DEMO_DATA_KEY) || '{}') as DemoStore } catch { return {} }
+}
+function writeDemoStore(store: DemoStore) {
+  try { localStorage.setItem(DEMO_DATA_KEY, JSON.stringify(store)) } catch { /* storage may be unavailable */ }
+}
+function demoId() { return `demo-${Date.now()}-${Math.random().toString(36).slice(2, 8)}` }
+function demoNow() { return new Date().toISOString() }
+function demoUser(): AuthUser {
+  try {
+    const value = localStorage.getItem('mindcare_demo_user')
+    if (value) return JSON.parse(value) as AuthUser
+  } catch { /* ignore */ }
+  return {
+    id: 'demo-guest', email: 'guest@mindcare.demo', display_name: 'Guest', is_minor: false,
+    theme_preference: 'ember', onboarding_completed: true, wellbeing_goals: [],
+    preferred_check_in_focus: null, ai_boundary_acknowledged: true,
+    privacy_analytics_consent: false, counsellor_share_consent: false, created_at: demoNow(),
+  }
+}
+function localReflection(message: string) {
+  const text = message.toLowerCase()
+  if (/(suicid|kill myself|self harm|hurt myself)/.test(text)) {
+    return 'I’m really glad you told me. I’m a local reflection demo, not an emergency service. If you may be in immediate danger, contact local emergency services (112 in India) and reach out to someone you trust right now.'
+  }
+  if (/(anxious|anxiety|panic|stress|overwhelm)/.test(text)) {
+    return 'That sounds like a lot to hold. Try taking one slow breath, then name just one thing that feels most important right now. What is one small next step that feels manageable?'
+  }
+  if (/(sad|lonely|low|upset|tired)/.test(text)) {
+    return 'Thank you for putting that feeling into words. You do not need to solve everything at once. Would it help to write down what has been weighing on you today?'
+  }
+  return 'Thanks for sharing that with me. Take a moment to notice what you are feeling without judging it. What feels like the kindest next step you could take for yourself?'
+}
+function demoApi<T>(path: string, init: RequestInit = {}): T {
+  const method = (init.method || 'GET').toUpperCase()
+  const body = init.body ? JSON.parse(String(init.body)) : {}
+  const store = readDemoStore()
+  const list = (key: string) => (store[key] || []) as any[]
+  const saveList = (key: string, value: any[]) => { store[key] = value; writeDemoStore(store) }
+  let result: any = {}
+  if (path === '/api/users/me' && method === 'DELETE') {
+    localStorage.removeItem('mindcare_demo_user')
+    localStorage.removeItem(DEMO_DATA_KEY)
+    result = { message: 'Demo data cleared.' }
+  } else if (path === '/api/auth/me' || path === '/api/users/me') {
+    result = demoUser()
+    if (method === 'PATCH') {
+      result = { ...result, ...body }; localStorage.setItem('mindcare_demo_user', JSON.stringify(result))
+    }
+  } else if (path === '/api/users/me/onboarding') {
+    result = { ...demoUser(), ...body, onboarding_completed: true }
+    localStorage.setItem('mindcare_demo_user', JSON.stringify(result))
+  } else if (path === '/api/users/me/export') {
+    result = { exported_at: demoNow(), profile: demoUser(), checkins: list('checkins'), journal: list('journal') }
+  } else if (path.startsWith('/api/checkins')) {
+    const id = path.split('/')[3]
+    if (method === 'GET') result = list('checkins')
+    else if (method === 'POST') {
+      const item = { id: demoId(), ...body, note: body.note ?? null, recorded_at: body.recorded_at || demoNow(), created_at: demoNow(), updated_at: demoNow() }
+      result = item; saveList('checkins', [item, ...list('checkins')])
+    } else if (method === 'PATCH') {
+      const items = list('checkins').map(x => x.id === id ? { ...x, ...body, updated_at: demoNow() } : x)
+      saveList('checkins', items); result = items.find(x => x.id === id)
+    } else if (method === 'DELETE') { saveList('checkins', list('checkins').filter(x => x.id !== id)); result = undefined }
+  } else if (path.startsWith('/api/journal')) {
+    const id = path.split('/')[3]
+    if (path.endsWith('/export')) result = { exported_at: demoNow(), entries: list('journal') }
+    else if (method === 'GET') {
+      const params = new URLSearchParams(path.split('?')[1] || '')
+      result = list('journal').filter(x => (!params.get('q') || `${x.title} ${x.content}`.toLowerCase().includes(params.get('q')!.toLowerCase())) && (!params.get('mood_tag') || x.mood_tag === params.get('mood_tag')))
+    } else if (method === 'POST') {
+      const item = { id: demoId(), title: body.title ?? null, content: body.content, mood_tag: body.mood_tag ?? null, is_private: true, created_at: demoNow(), updated_at: demoNow() }
+      result = item; saveList('journal', [item, ...list('journal')])
+    } else if (method === 'PATCH') {
+      const items = list('journal').map(x => x.id === id ? { ...x, ...body, updated_at: demoNow() } : x)
+      saveList('journal', items); result = items.find(x => x.id === id)
+    } else if (method === 'DELETE') { saveList('journal', list('journal').filter(x => x.id !== id)); result = undefined }
+  } else if (path.startsWith('/api/insights')) {
+    const items = list('checkins')
+    const counts: Record<string, number> = {}
+    items.forEach(x => { counts[x.mood_id] = (counts[x.mood_id] || 0) + 1 })
+    const total = items.length
+    result = { range: path.includes('30d') ? '30d' : '7d', analytics_consent_enabled: true, total_checkins: total, range_checkins: total,
+      most_common_mood: Object.keys(counts).sort((a,b) => counts[b]-counts[a])[0] || null,
+      average_intensity: total ? items.reduce((s,x) => s + Number(x.intensity || 0),0)/total : null,
+      last_checkin_at: items[0]?.recorded_at || null, insufficient_data: total < 2,
+      summary_note: 'A descriptive view of the reflections saved in this browser. It is not a diagnosis.',
+      daily_trend: [], mood_distribution: Object.entries(counts).map(([mood_id,count]) => ({ mood_id, count, percentage: total ? Math.round(count/total*100) : 0 })),
+      recurring_themes: [], recent_reflections: items.slice(0,5) }
+  } else if (path === '/api/companion/status') {
+    result = { configured: true, mode: 'local_reflection', status_label: 'Local reflection demo', provider: 'local_reflection_mode', model: null, boundary_notice: 'Rule-based local reflections; not a human or clinical service.' }
+  } else if (path.startsWith('/api/companion/conversations')) {
+    const parts = path.split('/')
+    const id = parts[4]
+    if (method === 'GET' && !id) result = list('conversations')
+    else if (method === 'POST' && !id) {
+      const item = { id: demoId(), title: body.title || 'A gentle conversation', created_at: demoNow(), updated_at: demoNow() }
+      result = item; saveList('conversations', [item, ...list('conversations')])
+    } else if (method === 'GET' && id) result = { conversation: list('conversations').find(x => x.id === id), messages: list(`messages_${id}`) }
+    else if (method === 'DELETE' && id) { saveList('conversations', list('conversations').filter(x => x.id !== id)); result = undefined }
+    else if (method === 'POST' && parts[5] === 'messages') {
+      const messages = list(`messages_${id}`)
+      const userMessage = { id: demoId(), conversation_id: id, role: 'user', content: body.content, safety_flagged: false, provider: 'local_reflection_mode', created_at: demoNow() }
+      const assistantMessage = { id: demoId(), conversation_id: id, role: 'assistant', content: localReflection(body.content), safety_flagged: false, provider: 'local_reflection_mode', created_at: demoNow() }
+      saveList(`messages_${id}`, [...messages, userMessage, assistantMessage])
+      result = { user_message: userMessage, assistant_message: assistantMessage }
+    }
+  } else if (path.startsWith('/api/recovery/sessions')) {
+    if (method === 'GET') { const sessions = list('recovery'); result = { total_sessions: sessions.length, total_minutes: Math.round(sessions.reduce((s,x) => s + x.duration_seconds,0)/60), sessions } }
+    else if (method === 'POST') { const item = { id: demoId(), ...body, notes: body.notes ?? null, completed_at: demoNow() }; result = item; saveList('recovery',[item,...list('recovery')]) }
+  } else if (path === '/api/support/resources') {
+    result = { ai_vs_human_notice: 'MindCare is a reflection tool, not a substitute for professional support.', emergency_guidance: 'If you are in immediate danger, contact local emergency services.', resources: [
+      { id:'emergency-112', category:'emergency', title:'Emergency services (India)', description:'For immediate emergencies.', contact_label:'Call 112', phone_or_action:'112', verified_scope:'India' },
+      { id:'trusted-person', category:'trusted_circle', title:'Reach someone you trust', description:'Contact a trusted friend, family member, or counsellor.', contact_label:'Personal support', phone_or_action:null, verified_scope:'General guidance' }
+    ] }
+  } else if (path.startsWith('/api/inner-space')) {
+    const data = store.innerSpace || { last_chapter_id:'', completed_chapters:[], audio_enabled:false, audio_preset:'calm', seven_min_sessions:0, gratitude_items:[], reflections:[], updated_at:demoNow() }
+    if (path.includes('/reflections') && method === 'POST') {
+      const item = { id:demoId(), ...body, created_at:demoNow(), updated_at:demoNow() }; data.reflections.push(item); result=item
+    } else if (path.includes('/reflections/') && method === 'DELETE') {
+      const rid = path.split('/').pop(); data.reflections = data.reflections.filter((x:any) => x.id !== rid); result=undefined
+    } else if (method === 'PATCH') {
+      Object.assign(data, body); if (body.increment_seven_min) data.seven_min_sessions += 1; result=data
+    } else result=data
+    store.innerSpace=data; writeDemoStore(store)
+  } else if (path.includes('/change-password') || path.includes('/forgot-password') || path.includes('/reset-password')) {
+    result = { message: 'Password recovery is not enabled in public demo mode.', email_delivery_configured: false }
+  } else {
+    result = {}
+  }
+  return result as T
+}
+
 const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') || ''
 const UNSAFE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
 let inMemoryCsrfToken: string | null = null
@@ -225,6 +365,7 @@ function extractErrorMessage(payload: unknown, fallback: string): string {
 }
 
 export async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
+  if (DEMO_MODE) return demoApi<T>(path, init)
   const method = (init.method || 'GET').toUpperCase()
   const headers = new Headers(init.headers)
   if (init.body && !headers.has('Content-Type')) {

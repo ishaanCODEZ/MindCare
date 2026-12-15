@@ -1,7 +1,6 @@
 import { FormEvent, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ArrowRight, Eye, EyeOff, Loader2, LockKeyhole } from 'lucide-react'
-import { ApiRequestError } from '../api/auth'
 import { AuthLayout } from '../components/AuthLayout'
 import { useAuth } from '../context/AuthContext'
 
@@ -39,11 +38,7 @@ export function LoginPage({ onOpenSettings }: LoginPageProps) {
       const target = redirectState?.from?.pathname || '/dashboard'
       navigate(target, { replace: true })
     } catch (err) {
-      if (err instanceof ApiRequestError) {
-        setError(err.message)
-      } else {
-        setError('Unable to sign in right now. Please try again.')
-      }
+      setError(err instanceof Error ? err.message : 'Unable to sign in. Please try again.')
     } finally {
       setSubmitting(false)
     }
@@ -62,7 +57,7 @@ export function LoginPage({ onOpenSettings }: LoginPageProps) {
       <div className="auth-card-head">
         <span className="eyebrow">SIGN IN</span>
         <h2>Enter your space</h2>
-        <p>Sign in with the email and password for your MindCare account.</p>
+        <p>Demo access: enter any username and password to explore MindCare.</p>
       </div>
 
       {infoBanner && <div className="auth-banner info">{infoBanner}</div>}
@@ -74,14 +69,14 @@ export function LoginPage({ onOpenSettings }: LoginPageProps) {
 
       <form className="auth-form" onSubmit={handleSubmit} noValidate>
         <div className="auth-field">
-          <label htmlFor="login-email">Email address</label>
+          <label htmlFor="login-email">Username or email</label>
           <input
             id="login-email"
-            type="email"
-            autoComplete="email"
+            type="text"
+            autoComplete="username"
             value={email}
             onChange={e => setEmail(e.target.value)}
-            placeholder="you@university.edu"
+            placeholder="Enter any username"
             disabled={submitting}
             required
           />
@@ -90,9 +85,7 @@ export function LoginPage({ onOpenSettings }: LoginPageProps) {
         <div className="auth-field">
           <div className="auth-label-row">
             <label htmlFor="login-password">Password</label>
-            <Link to="/forgot-password" className="auth-inline-link">
-              Forgot password?
-            </Link>
+            <span className="auth-inline-link">Any password works</span>
           </div>
           <div className="auth-password-wrap">
             <input
@@ -137,7 +130,7 @@ export function LoginPage({ onOpenSettings }: LoginPageProps) {
           </Link>
         </p>
         <span className="auth-cookie-note">
-          <LockKeyhole size={12} /> Protected with Argon2 hashing & HTTP-only session cookies.
+          <LockKeyhole size={12} /> Demo mode · session stays in this browser.
         </span>
       </div>
     </AuthLayout>
